@@ -1,0 +1,235 @@
+<script setup>
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { Link, router } from '@inertiajs/vue3';
+import Icon from '../Components/UI/Icon.vue';
+import SidebarNav from '../Components/Navigation/SidebarNav.vue';
+
+/**
+ * The authenticated frame shared by IMIS and the systems around it: a fixed
+ * top bar (menu button, brand, search, actions) and a navy sidebar. On desktop
+ * the sidebar docks beside the content and each app remembers its choice per
+ * browser; on smaller screens it overlays the page like a dialog and closes on
+ * navigation. Everything app-specific arrives through slots and props:
+ *
+ *   #brand           the logo and system name in the top bar
+ *   #search          the top bar's search (desktop); #search-mobile under it
+ *   #actions         help / notifications / user menus, on the right
+ *   #sidebar-header  above the links (an area switcher)
+ *   #sidebar-footer  pinned under the links (a workspace switch, sign out)
+ *   #notice          banners above the page (offline, maintenance, notices)
+ *   #overlays        dialogs, toasts, splashes
+ *   #footer          the page footer
+ *   default          the page
+ *
+ * `nav` passes straight to SidebarNav (isPermitted, badges, roots, storageKey,
+ * local). "/" or Ctrl/Cmd+K focuses the last visible element matching
+ * `searchSelector`.
+ */
+const props = defineProps({
+    navItems: { type: Array, required: true },
+    variant: { type: String, default: 'portal', validator: (value) => ['portal', 'admin'].includes(value) },
+    /** Where the top-bar brand links to. */
+    homeHref: { type: String, default: '/dashboard' },
+    /** localStorage key for the docked sidebar's open/closed choice. */
+    storageKey: { type: String, default: 'sidebar-open' },
+    /** Whether the docked sidebar starts open before the person has chosen. */
+    defaultOpen: { type: Boolean, default: false },
+    /** Props for SidebarNav (isPermitted, badges, roots, storageKey, local). */
+    nav: { type: Object, default: () => ({}) },
+    searchSelector: { type: String, default: '[data-portal-search]' },
+});
+
+const DESKTOP_QUERY = '(min-width: 1024px)';
+
+const sidebarOpen = ref(false);
+const isDesktop = ref(false);
+const menuButtonRef = ref(null);
+const sidebarRef = ref(null);
+
+const readPreference = () => {
+    try {
+        const saved = window.localStorage.getItem(props.storageKey);
+
+        return saved === null ? props.defaultOpen : saved === '1';
+    } catch {
+        return props.defaultOpen;
+    }
+};
+
+const savePreference = (open) => {
+    try {
+        window.localStorage.setItem(props.storageKey, open ? '1' : '0');
+    } catch {
+        // Storage unavailable (private mode, blocked) — the toggle still works for this page.
+    }
+};
+
+const setSidebar = async (open) => {
+    sidebarOpen.value = open;
+
+    if (isDesktop.value) {
+        savePreference(open);
+
+        return;
+    }
+
+    // Overlay mode behaves like a dialog: move focus in, and back out.
+    await nextTick();
+    if (open) {
+        sidebarRef.value?.querySelector('a, button')?.focus();
+    } else {
+        menuButtonRef.value?.focus();
+    }
+};
+
+const toggleSidebar = () => setSidebar(!sidebarOpen.value);
+const closeOverlay = () => {
+    if (!isDesktop.value) setSidebar(false);
+};
+
+const onKeydown = (event) => {
+    if (event.key === 'Escape' && sidebarOpen.value && !isDesktop.value) {
+        setSidebar(false);
+    }
+};
+
+const isTypingTarget = (element) =>
+    element instanceof HTMLElement &&
+    (element.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(element.tagName));
+
+/**
+ * "/" (when not already typing somewhere) or Ctrl/Cmd+K focuses the search
+ * box. Several boxes may exist (desktop header, mobile header, a search page's
+ * own); the last visible one wins.
+ */
+const onGlobalKeydown = (event) => {
+    const isSlash = event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey;
+    const isCommandK = event.key.toLowerCase() === 'k' && (event.ctrlKey || event.metaKey);
+
+    if (!(isCommandK || (isSlash && !isTypingTarget(event.target)))) return;
+
+    const visible = [...document.querySelectorAll(props.searchSelector)].filter((input) => input.offsetParent !== null);
+    const target = visible.at(-1);
+
+    if (target) {
+        event.preventDefault();
+        target.focus();
+        target.select?.();
+    }
+};
+
+let mediaQuery;
+let removeNavigateListener;
+
+const onMediaChange = () => {
+    isDesktop.value = mediaQuery.matches;
+    // Docked on desktop per the saved choice; overlays always start closed.
+    sidebarOpen.value = isDesktop.value ? readPreference() : false;
+};
+
+onMounted(() => {
+    mediaQuery = window.matchMedia(DESKTOP_QUERY);
+    onMediaChange();
+    mediaQuery.addEventListener('change', onMediaChange);
+    window.addEventListener('keydown', onGlobalKeydown);
+    removeNavigateListener = router.on('navigate', () => {
+        if (!isDesktop.value) sidebarOpen.value = false;
+    });
+});
+
+onBeforeUnmount(() => {
+    mediaQuery?.removeEventListener('change', onMediaChange);
+    window.removeEventListener('keydown', onGlobalKeydown);
+    removeNavigateListener?.();
+});
+
+defineExpose({ closeOverlay });
+</script>
+
+<template>
+    <div class="min-h-screen bg-surface-muted" @keydown="onKeydown">
+        <a
+            href="#main-content"
+            class="sr-only z-50 rounded-md bg-surface px-4 py-2 text-sm font-medium text-link shadow-sm print:hidden focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:outline-none focus:ring-2 focus:ring-focus-ring"
+        >
+            Skip to main content
+        </a>
+
+        <header
+            class="fixed inset-x-0 top-0 z-40 flex h-16 items-center gap-2 border-b border-border bg-surface px-3 sm:px-4 print:hidden"
+        >
+            <button
+                ref="menuButtonRef"
+                type="button"
+                class="rounded-md p-2 text-text hover:bg-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                :aria-label="sidebarOpen ? 'Hide navigation menu' : 'Show navigation menu'"
+                aria-controls="app-sidebar"
+                :aria-expanded="sidebarOpen"
+                @click="toggleSidebar"
+            >
+                <Icon name="menu" size="md" />
+            </button>
+
+            <Link
+                :href="homeHref"
+                class="flex items-center gap-2 rounded-md pr-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+            >
+                <slot name="brand" />
+            </Link>
+
+            <div v-if="$slots.search" class="hidden flex-1 justify-center px-6 md:flex">
+                <slot name="search" />
+            </div>
+
+            <div class="ml-auto flex items-center gap-1">
+                <slot name="actions" />
+            </div>
+        </header>
+
+        <slot name="overlays" />
+
+        <!-- Overlay backdrop (below desktop width only) -->
+        <div
+            v-if="sidebarOpen && !isDesktop"
+            class="fixed inset-0 top-16 z-30 bg-black/50 print:hidden"
+            aria-hidden="true"
+            @click="setSidebar(false)"
+        />
+
+        <aside
+            id="app-sidebar"
+            ref="sidebarRef"
+            class="fixed bottom-0 left-0 top-16 z-30 flex w-64 flex-col print:hidden transition-transform duration-200 ease-standard motion-reduce:transition-none"
+            :class="[sidebarOpen ? 'translate-x-0' : '-translate-x-full', 'bg-csc-blue text-white']"
+            :role="isDesktop ? undefined : 'dialog'"
+            :aria-modal="isDesktop ? undefined : sidebarOpen"
+            aria-label="Navigation menu"
+            :inert="!sidebarOpen"
+        >
+            <div class="scrollbar-on-dark min-h-0 flex-1 overflow-y-auto py-4">
+                <slot name="sidebar-header" />
+                <SidebarNav :items="navItems" :variant="variant" v-bind="nav" @navigate="closeOverlay" />
+            </div>
+            <div v-if="$slots['sidebar-footer']" class="shrink-0 border-t border-white/10 px-3 py-3">
+                <slot name="sidebar-footer" :close="closeOverlay" />
+            </div>
+        </aside>
+
+        <div
+            class="flex min-h-screen flex-col pt-16 print:pt-0! print:pl-0! transition-[padding] duration-200 ease-standard motion-reduce:transition-none"
+            :class="{ 'lg:pl-64': sidebarOpen }"
+        >
+            <div v-if="$slots['search-mobile']" class="border-b border-border bg-surface px-4 py-2 md:hidden print:hidden">
+                <slot name="search-mobile" />
+            </div>
+
+            <slot name="notice" />
+
+            <main id="main-content" tabindex="-1" class="flex-1 px-4 py-6 focus:outline-none sm:px-6 lg:px-8">
+                <slot />
+            </main>
+
+            <slot name="footer" />
+        </div>
+    </div>
+</template>
