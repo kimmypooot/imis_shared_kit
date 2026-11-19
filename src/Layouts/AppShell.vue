@@ -148,9 +148,11 @@ defineExpose({ closeOverlay });
 
 <template>
     <div class="min-h-screen bg-surface-muted" @keydown="onKeydown">
+        <!-- Off screen until focused. Not sr-only / not-sr-only: Tailwind 4's
+             not-sr-only zeroes the padding, leaving the label over the logo. -->
         <a
             href="#main-content"
-            class="sr-only z-50 rounded-md bg-surface px-4 py-2 text-sm font-medium text-link shadow-sm print:hidden focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:outline-none focus:ring-2 focus:ring-focus-ring"
+            class="fixed left-4 top-4 z-50 -translate-y-[200%] rounded-md bg-surface px-4 py-2 text-sm font-medium text-link shadow-menu transition-transform duration-150 print:hidden focus:translate-y-0 focus:outline-none focus:ring-2 focus:ring-focus-ring motion-reduce:transition-none"
         >
             Skip to main content
         </a>
