@@ -1,4 +1,11 @@
 <script setup>
+/**
+ * A multi-line field styled like TextInput. Other attributes (placeholder,
+ * disabled, class…) pass to the <textarea>. With `maxlength` the browser
+ * stops at the limit and a running count shows under the field.
+ */
+defineOptions({ inheritAttrs: false });
+
 defineProps({
     modelValue: {
         type: String,
@@ -20,13 +27,34 @@ defineProps({
         type: Boolean,
         default: false,
     },
+    maxlength: {
+        type: Number,
+        default: null,
+    },
 });
 
 defineEmits(['update:modelValue']);
 </script>
 
 <template>
+    <div v-if="maxlength">
+        <textarea
+            v-bind="$attrs"
+            :id="id"
+            :value="modelValue"
+            :rows="rows"
+            :maxlength="maxlength"
+            :required="required"
+            :aria-invalid="invalid"
+            :aria-describedby="`${id}-count`"
+            class="block w-full form-control px-3 py-2 text-text shadow-xs transition-colors hover:border-primary/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-focus-ring"
+            @input="$emit('update:modelValue', $event.target.value)"
+        ></textarea>
+        <p :id="`${id}-count`" class="mt-1 text-right text-xs text-text-muted tabular-nums">{{ (modelValue ?? '').length }} / {{ maxlength }}</p>
+    </div>
     <textarea
+        v-else
+        v-bind="$attrs"
         :id="id"
         :value="modelValue"
         :rows="rows"

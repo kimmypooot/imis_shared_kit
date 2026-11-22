@@ -11,7 +11,7 @@ import InputError from './InputError.vue';
  */
 const props = defineProps({
     modelValue: {
-        type: String,
+        type: [String, Number],
         default: '',
     },
     id: {
