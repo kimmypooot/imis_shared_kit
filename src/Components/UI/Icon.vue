@@ -100,11 +100,12 @@ const props = defineProps({
     size: {
         type: String,
         default: 'md',
-        validator: (value) => ['xs', 'sm', 'md', 'lg'].includes(value),
+        validator: (value) => ['xs', 'sm', 'md', 'lg', 'xl'].includes(value),
     },
 });
 
-const sizeClass = computed(() => ({ xs: 'h-3 w-3', sm: 'h-4 w-4', md: 'h-5 w-5', lg: 'h-6 w-6' })[props.size]);
+// shrink-0: an icon beside text in a flex row is never squeezed by a long label.
+const sizeClass = computed(() => ['shrink-0', { xs: 'h-3 w-3', sm: 'h-4 w-4', md: 'h-5 w-5', lg: 'h-6 w-6', xl: 'h-8 w-8' }[props.size]]);
 </script>
 
 <template>
