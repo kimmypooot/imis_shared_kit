@@ -34,6 +34,8 @@ const props = defineProps({
     storageKey: { type: String, default: 'sidebar-open' },
     /** Whether the docked sidebar starts open before the person has chosen. */
     defaultOpen: { type: Boolean, default: false },
+    /** false: the sidebar never docks — at every width it is an overlay that starts closed (JPortal). */
+    docked: { type: Boolean, default: true },
     /** Props for SidebarNav (isPermitted, badges, roots, storageKey, local). */
     nav: { type: Object, default: () => ({}) },
     searchSelector: { type: String, default: '[data-portal-search]' },
@@ -122,7 +124,8 @@ let mediaQuery;
 let removeNavigateListener;
 
 const onMediaChange = () => {
-    isDesktop.value = mediaQuery.matches;
+    // `isDesktop` means "docks": with `docked` off, every width behaves as the overlay.
+    isDesktop.value = props.docked && mediaQuery.matches;
     // Docked on desktop per the saved choice; overlays always start closed.
     sidebarOpen.value = isDesktop.value ? readPreference() : false;
 };

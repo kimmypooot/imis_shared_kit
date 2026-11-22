@@ -1,7 +1,7 @@
 # @cscro8/ui
 
 The CSC RO VIII design system, shared by **IMIS** (the hub) and the systems
-around it (**PROCTAD**, …), so they look and behave as one product. Change the
+around it (**PROCTAD**, **JPortal**, …), so they look and behave as one product. Change the
 look here, once — never in an app.
 
 ## What is in it
@@ -13,7 +13,7 @@ look here, once — never in an app.
 | `src/Components/UI` | Button, ActionButton, Badge, StatusBadge, Card, Collapse, DataTable, Table, Pagination, Dropdown, EmptyState, LoadingState, BusyRegion, Skeleton, Spinner, ProgressBar, StatTile, Tabs, Tooltip, UserAvatar, PageHeader, Icon (+ `iconsExtra.js`), OrbitCircles, `tones.js` |
 | `src/Components/Forms` | TextInput, PasswordInput, PasswordRequirements, Select, Textarea, Checkbox, CheckboxGroup, Radio, Switch, FileInput, PhotoPicker, PhotoCropper, FormGroup, InputLabel, HelperText, InputError |
 | `src/Components/Feedback` | Modal, ConfirmDialog, DialogHost, Alert |
-| `src/Components/Navigation` | Breadcrumbs |
+| `src/Components/Navigation` | Breadcrumbs, SidebarNav |
 | `src/Composables`, `src/Utils` | `useDialog` (confirm/alert/toast), `useCountUp`, `focusTrap`, `text` |
 
 ## Using it in an app
@@ -42,13 +42,22 @@ Components must not `@reference` an app stylesheet — use classes in the templa
 
 ## Installing
 
-Both apps depend on it as `"@cscro8/ui": "file:../csc-ui"`, so this folder sits
+Each app depends on it as `"@cscro8/ui": "file:../csc-ui"`, so this folder sits
 next to them (`C:\xampp\htdocs\csc-ui`). **For deployment**: a build needs the
 package present. Either build the assets where this folder sits beside the app,
-or — once this repository has a remote — switch both apps to a git dependency
+or — once this repository has a remote — switch every app to a git dependency
 (`"@cscro8/ui": "git+https://…/csc-ui.git#v0.1.0"`) and tag releases.
 
 ## Origin
 
 `css/tokens.css` was moved verbatim from IMIS's `resources/css/app.css`
 (2026-11-18); IMIS's compiled CSS was byte-identical before and after.
+
+## App shell
+
+`src/Layouts/AppShell.vue` is the authenticated frame (top bar + navy sidebar);
+each app wraps it with its brand, menus and nav items (see the doc comment for
+slots and props). By default the sidebar docks on desktop and remembers the
+choice; `:docked="false"` keeps it an overlay at every width (JPortal).
+`variant="portal"` shows each group's links under a plain heading; `"admin"`
+makes groups collapsible.
