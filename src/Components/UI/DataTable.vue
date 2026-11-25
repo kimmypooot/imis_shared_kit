@@ -25,7 +25,9 @@ import { toast } from '../../Composables/useDialog';
  *
  * Columns: [{ key, label, sortable = true, align = 'left', width?,
  *             value?: (row) => string  // for search/sort/export
- *             export = true }]
+ *             export = true, hidden = false }]
+ * A `hidden` column is searched and exported but not drawn: fold related
+ * figures into one cell (CellFacts) and keep each as its own CSV column.
  *
  * Extras: `density` ("compact" | "default" | "comfortable"), `sticky`
  * (pinned header inside a scrolling area), `loading` (skeleton rows; server
@@ -176,6 +178,9 @@ const toggleSort = (column) => {
     page.value = 1;
     if (serverMode.value) fetchServer();
 };
+
+// Columns drawn on screen; hidden ones still count for search and export.
+const shownColumns = computed(() => props.columns.filter((column) => !column.hidden));
 
 const ariaSort = (column) => {
     if (sortKey.value !== column.key) return column.sortable === false ? undefined : 'none';
@@ -336,7 +341,7 @@ const EXPORT_ITEM = 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm 
                         </th>
                         <th v-if="numbered" scope="col" class="w-12 text-center">#</th>
                         <th
-                            v-for="column in columns"
+                            v-for="column in shownColumns"
                             :key="column.key"
                             scope="col"
                             class="whitespace-nowrap"
@@ -366,11 +371,11 @@ const EXPORT_ITEM = 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm 
                 <tbody>
                     <template v-if="showSkeleton">
                         <tr v-for="row in Math.min(perPage, 5)" :key="`skeleton-${row}`" aria-hidden="true">
-                            <td v-for="cell in columns.length + (numbered ? 1 : 0) + (selectable ? 1 : 0)" :key="cell"><Skeleton class="h-4 w-full" :style="{ maxWidth: `${[10, 7, 9, 6, 8][(row + cell) % 5]}rem` }" /></td>
+                            <td v-for="cell in shownColumns.length + (numbered ? 1 : 0) + (selectable ? 1 : 0)" :key="cell"><Skeleton class="h-4 w-full" :style="{ maxWidth: `${[10, 7, 9, 6, 8][(row + cell) % 5]}rem` }" /></td>
                         </tr>
                     </template>
                     <tr v-else-if="visibleRows.length === 0" class="hover:!bg-transparent">
-                        <td :colspan="columns.length + (numbered ? 1 : 0) + (selectable ? 1 : 0)" class="!p-0">
+                        <td :colspan="shownColumns.length + (numbered ? 1 : 0) + (selectable ? 1 : 0)" class="!p-0">
                             <slot name="empty" :search="search">
                                 <EmptyState
                                     v-if="search"
@@ -398,7 +403,7 @@ const EXPORT_ITEM = 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm 
                                 />
                             </td>
                             <td v-if="numbered" class="text-center text-text-muted tabular-nums max-sm:hidden">{{ firstIndex + index }}</td>
-                            <td v-for="column in columns" :key="column.key" :class="alignClass(column)" :data-label="column.label || undefined">
+                            <td v-for="column in shownColumns" :key="column.key" :class="alignClass(column)" :data-label="column.label || undefined">
                                 <slot :name="`cell-${column.key}`" :row="row" :value="row[column.key]" :index="index">
                                     {{ valueOf(column, row) || '—' }}
                                 </slot>
