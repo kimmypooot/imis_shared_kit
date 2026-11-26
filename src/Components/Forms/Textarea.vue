@@ -4,6 +4,7 @@
  * disabled, class…) pass to the <textarea>. With `maxlength` the browser
  * stops at the limit and a running count shows under the field.
  */
+import { computed } from 'vue';
 import { useDescribedBy } from '../../Utils/fieldDescriptions';
 
 defineOptions({ inheritAttrs: false });
@@ -37,6 +38,10 @@ const props = defineProps({
 
 defineEmits(['update:modelValue']);
 
+// It grows with its text (field-sizing: content) from `rows` lines up to max-h-80;
+// browsers without field-sizing keep the fixed `rows` height.
+const minHeight = computed(() => `calc(${props.rows} * 1.25rem + 1rem + 2px)`);
+
 const describedBy = useDescribedBy(() => props.id, () => (props.maxlength ? `${props.id}-count` : null));
 </script>
 
@@ -51,7 +56,8 @@ const describedBy = useDescribedBy(() => props.id, () => (props.maxlength ? `${p
             :required="required"
             :aria-invalid="invalid"
             :aria-describedby="describedBy"
-            class="block w-full form-control px-3 py-2 text-text shadow-xs transition-colors hover:border-primary/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-focus-ring"
+            class="block max-h-80 w-full field-sizing-content form-control px-3 py-2 text-text shadow-xs transition-colors hover:border-primary/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-focus-ring"
+            :style="{ minHeight: minHeight }"
             @input="$emit('update:modelValue', $event.target.value)"
         ></textarea>
         <p :id="`${id}-count`" class="mt-1 text-right text-xs text-text-muted tabular-nums">{{ (modelValue ?? '').length }} / {{ maxlength }}</p>
@@ -65,7 +71,8 @@ const describedBy = useDescribedBy(() => props.id, () => (props.maxlength ? `${p
         :required="required"
         :aria-invalid="invalid"
         :aria-describedby="describedBy"
-        class="block w-full form-control px-3 py-2 text-text shadow-xs transition-colors hover:border-primary/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-focus-ring"
+        class="block max-h-80 w-full field-sizing-content form-control px-3 py-2 text-text shadow-xs transition-colors hover:border-primary/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-focus-ring"
+            :style="{ minHeight: minHeight }"
         @input="$emit('update:modelValue', $event.target.value)"
     ></textarea>
 </template>
