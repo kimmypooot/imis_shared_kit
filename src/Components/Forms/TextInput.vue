@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import Icon from '../UI/Icon.vue';
 import HelperText from './HelperText.vue';
 import InputError from './InputError.vue';
+import { useDescribedBy } from '../../Utils/fieldDescriptions';
 
 /**
  * Label + input + helper text + error in one. Pass `error` (e.g.
@@ -91,7 +92,7 @@ const props = defineProps({
 defineEmits(['update:modelValue']);
 
 const isInvalid = computed(() => props.invalid || !!props.error);
-const describedBy = computed(() => (props.error ? undefined : props.helperText ? `${props.id}-helper` : undefined));
+const describedBy = useDescribedBy(() => props.id);
 </script>
 
 <template>
@@ -128,7 +129,7 @@ const describedBy = computed(() => (props.error ? undefined : props.helperText ?
         <datalist v-if="suggestions.length" :id="`${id}-suggestions`">
             <option v-for="suggestion in suggestions" :key="suggestion" :value="suggestion" />
         </datalist>
-        <HelperText v-if="helperText && !error" :id="`${id}-helper`">{{ helperText }}</HelperText>
-        <InputError :message="error" />
+        <HelperText v-if="helperText && !error" :id="`${id}-helper`" :for="id">{{ helperText }}</HelperText>
+        <InputError :message="error" :for="id" />
     </div>
 </template>

@@ -4,9 +4,11 @@
  * disabled, class…) pass to the <textarea>. With `maxlength` the browser
  * stops at the limit and a running count shows under the field.
  */
+import { useDescribedBy } from '../../Utils/fieldDescriptions';
+
 defineOptions({ inheritAttrs: false });
 
-defineProps({
+const props = defineProps({
     modelValue: {
         type: String,
         default: '',
@@ -34,6 +36,8 @@ defineProps({
 });
 
 defineEmits(['update:modelValue']);
+
+const describedBy = useDescribedBy(() => props.id, () => (props.maxlength ? `${props.id}-count` : null));
 </script>
 
 <template>
@@ -46,7 +50,7 @@ defineEmits(['update:modelValue']);
             :maxlength="maxlength"
             :required="required"
             :aria-invalid="invalid"
-            :aria-describedby="`${id}-count`"
+            :aria-describedby="describedBy"
             class="block w-full form-control px-3 py-2 text-text shadow-xs transition-colors hover:border-primary/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-focus-ring"
             @input="$emit('update:modelValue', $event.target.value)"
         ></textarea>
@@ -60,6 +64,7 @@ defineEmits(['update:modelValue']);
         :rows="rows"
         :required="required"
         :aria-invalid="invalid"
+        :aria-describedby="describedBy"
         class="block w-full form-control px-3 py-2 text-text shadow-xs transition-colors hover:border-primary/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-focus-ring"
         @input="$emit('update:modelValue', $event.target.value)"
     ></textarea>

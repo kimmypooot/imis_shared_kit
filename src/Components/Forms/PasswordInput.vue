@@ -3,6 +3,7 @@ import { ref, computed } from 'vue';
 import Icon from '../UI/Icon.vue';
 import HelperText from './HelperText.vue';
 import InputError from './InputError.vue';
+import { useDescribedBy } from '../../Utils/fieldDescriptions';
 
 const props = defineProps({
     modelValue: {
@@ -50,7 +51,7 @@ defineEmits(['update:modelValue']);
 const visible = ref(false);
 const inputType = computed(() => (visible.value ? 'text' : 'password'));
 const isInvalid = computed(() => props.invalid || !!props.error);
-const describedBy = computed(() => (props.error ? undefined : props.helperText ? `${props.id}-helper` : undefined));
+const describedBy = useDescribedBy(() => props.id);
 </script>
 
 <template>
@@ -86,7 +87,7 @@ const describedBy = computed(() => (props.error ? undefined : props.helperText ?
                 <Icon :name="visible ? 'eyeSlash' : 'eye'" size="sm" />
             </button>
         </div>
-        <HelperText v-if="helperText && !error" :id="`${id}-helper`">{{ helperText }}</HelperText>
-        <InputError :message="error" />
+        <HelperText v-if="helperText && !error" :id="`${id}-helper`" :for="id">{{ helperText }}</HelperText>
+        <InputError :message="error" :for="id" />
     </div>
 </template>

@@ -39,7 +39,7 @@ defineProps({
         <div class="mt-1">
             <slot />
         </div>
-        <HelperText v-if="helperText && !error" :id="`${id}-helper`">{{ helperText }}</HelperText>
-        <InputError :message="error" />
+        <HelperText v-if="helperText && !error" :id="`${id}-helper`" :for="id">{{ helperText }}</HelperText>
+        <InputError :message="error" :for="id" />
     </div>
 </template>

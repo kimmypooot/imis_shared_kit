@@ -1,5 +1,7 @@
 <script setup>
-defineProps({
+import { useDescribedBy } from '../../Utils/fieldDescriptions';
+
+const props = defineProps({
     modelValue: {
         type: [String, Number],
         default: '',
@@ -36,6 +38,8 @@ defineProps({
 });
 
 defineEmits(['update:modelValue']);
+
+const describedBy = useDescribedBy(() => props.id);
 </script>
 
 <template>
@@ -44,6 +48,7 @@ defineEmits(['update:modelValue']);
         :value="modelValue"
         :required="required"
         :aria-invalid="invalid"
+        :aria-describedby="describedBy"
         :disabled="disabled"
         class="block w-full form-control px-3 py-2"
         @change="$emit('update:modelValue', $event.target.value)"
