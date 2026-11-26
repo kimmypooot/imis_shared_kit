@@ -11,7 +11,11 @@ defineProps({
     options: {
         type: Array,
         required: true,
-        /** [{ value, label }] or groups [{ label, options: [{ value, label }] }] */
+        /**
+         * [{ value, label, disabled? }] or groups [{ label, options: [...], disabled? }].
+         * A disabled option shows but can't be picked (say why in its label);
+         * the browser greys it out, which reads the same everywhere, unlike colour.
+         */
     },
     invalid: {
         type: Boolean,
@@ -47,10 +51,10 @@ defineEmits(['update:modelValue']);
         <option v-if="placeholder" value="" disabled>{{ placeholder }}</option>
         <template v-for="option in options" :key="option.value ?? option.label">
             <!-- { label, options: [...] } renders as an optgroup. -->
-            <optgroup v-if="option.options" :label="option.label">
-                <option v-for="child in option.options" :key="child.value" :value="child.value">{{ child.label }}</option>
+            <optgroup v-if="option.options" :label="option.label" :disabled="option.disabled">
+                <option v-for="child in option.options" :key="child.value" :value="child.value" :disabled="child.disabled">{{ child.label }}</option>
             </optgroup>
-            <option v-else :value="option.value">{{ option.label }}</option>
+            <option v-else :value="option.value" :disabled="option.disabled">{{ option.label }}</option>
         </template>
     </select>
 </template>
