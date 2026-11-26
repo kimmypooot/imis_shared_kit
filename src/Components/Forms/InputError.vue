@@ -24,7 +24,7 @@ useDescribes(computed(() => (props.message ? props.for : null)), ownId);
 </script>
 
 <template>
-    <p v-if="message" :id="ownId" class="mt-1 flex items-center gap-1 text-sm text-danger-fg" role="alert">
+    <p v-if="message" :id="ownId" data-input-error class="mt-1 flex items-center gap-1 text-sm text-danger-fg" role="alert">
         <Icon name="exclamation" size="sm" class="shrink-0" aria-hidden="true" />
         <span>{{ message }}</span>
     </p>
