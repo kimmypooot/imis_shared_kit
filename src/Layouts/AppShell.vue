@@ -1,5 +1,5 @@
 <script setup>
-import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, ref, useSlots } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import Icon from '../Components/UI/Icon.vue';
 import SidebarNav from '../Components/Navigation/SidebarNav.vue';
@@ -18,12 +18,13 @@ import SidebarNav from '../Components/Navigation/SidebarNav.vue';
  *   #sidebar-footer  pinned under the links (a workspace switch, sign out)
  *   #notice          banners above the page (offline, maintenance, notices)
  *   #overlays        dialogs, toasts, splashes
+ *   #command-palette a "Go to…" palette, given { open, close }; Ctrl/Cmd+K opens it
  *   #footer          the page footer
  *   default          the page
  *
  * `nav` passes straight to SidebarNav (isPermitted, badges, roots, storageKey,
- * local). "/" or Ctrl/Cmd+K focuses the last visible element matching
- * `searchSelector`.
+ * local). "/" focuses the last visible element matching `searchSelector`;
+ * Ctrl/Cmd+K opens #command-palette when the app has one, else focuses it too.
  */
 const props = defineProps({
     navItems: { type: Array, required: true },
@@ -44,6 +45,8 @@ const props = defineProps({
 const DESKTOP_QUERY = '(min-width: 1024px)';
 
 const sidebarOpen = ref(false);
+const slots = useSlots();
+const paletteOpen = ref(false);
 const isDesktop = ref(false);
 const menuButtonRef = ref(null);
 const sidebarRef = ref(null);
@@ -109,6 +112,12 @@ const onGlobalKeydown = (event) => {
     const isCommandK = event.key.toLowerCase() === 'k' && (event.ctrlKey || event.metaKey);
 
     if (!(isCommandK || (isSlash && !isTypingTarget(event.target)))) return;
+
+    if (isCommandK && slots['command-palette']) {
+        event.preventDefault();
+        paletteOpen.value = !paletteOpen.value;
+        return;
+    }
 
     const visible = [...document.querySelectorAll(props.searchSelector)].filter((input) => input.offsetParent !== null);
     const target = visible.at(-1);
@@ -192,6 +201,7 @@ defineExpose({ closeOverlay });
         </header>
 
         <slot name="overlays" />
+        <slot name="command-palette" :open="paletteOpen" :close="() => (paletteOpen = false)" />
 
         <!-- Overlay backdrop (below desktop width only) -->
         <div

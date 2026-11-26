@@ -13,7 +13,7 @@ look here, once — never in an app.
 | `src/Components/UI` | ApprovalTrail (a request's steps: done, current, returned, stopped, to come), Button, ActionButton, Badge, StatusBadge, Card, Collapse, DataTable, Table, Pagination, FilterButtons, FilterTiles, Dropdown, EmptyState, LoadingState, BusyRegion, Skeleton, Spinner, ProgressBar, StatTile, Tabs, Tooltip, UserAvatar, PersonCell, CellFacts, PageHeader (with a "How does this work?" link from the `help` page prop), Icon (+ `iconsExtra.js`), OrbitCircles, `tones.js` |
 | `src/Components/Forms` | TextInput, PasswordInput, PasswordRequirements, Select, Textarea, Checkbox, CheckboxGroup, Radio, Switch, FileInput, PhotoPicker, PhotoCropper, FormGroup, InputLabel, HelperText, InputError (`for="field-id"` links a hint or error to its field for screen readers; see `src/Utils/fieldDescriptions.js`) |
 | `src/Components/Feedback` | Modal, ConfirmDialog, DialogHost, Alert |
-| `src/Components/Navigation` | Breadcrumbs, SidebarNav |
+| `src/Components/Navigation` | Breadcrumbs, SidebarNav, CommandPalette ("Go to…" on Ctrl/Cmd+K through AppShell's `#command-palette` slot) |
 | `src/Composables`, `src/Utils` | `useDialog` (confirm/alert/toast; `focusCancel` for a safe default), `useUnsavedChanges` (asks before leaving a page with unsaved changes), `useCountUp`, `focusTrap`, `text` |
 
 ## Using it in an app
