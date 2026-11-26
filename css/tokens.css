@@ -24,6 +24,8 @@
     --animate-indeterminate: indeterminate 1.5s cubic-bezier(0.2, 0, 0, 1) infinite;
     --animate-pop: pop 0.22s cubic-bezier(0.2, 0, 0, 1) both;
     --animate-dash: spinner-dash 1.4s ease-in-out infinite;
+    /* Duration comes from the element (a toast's timeout). */
+    --animate-countdown: countdown 1s linear forwards;
 
     /* A status dot's halo swelling outward and fading: "live". */
     @keyframes ping-soft {
@@ -110,6 +112,16 @@
         }
         to {
             opacity: 1;
+        }
+    }
+
+    /* A toast's time left: the bar empties over its timeout (set inline). */
+    @keyframes countdown {
+        from {
+            transform: scaleX(1);
+        }
+        to {
+            transform: scaleX(0);
         }
     }
 

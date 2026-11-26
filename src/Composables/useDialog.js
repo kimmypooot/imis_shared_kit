@@ -47,7 +47,8 @@ const settle = (result) => {
 };
 
 // Toasts auto-dismiss, but hovering one holds it open so it can be read
-// (and its timer restarts when the pointer leaves).
+// (and its timer restarts when the pointer leaves). Each toast carries
+// `held` and `run` so its countdown bar pauses and starts over with it.
 const timers = new Map();
 const MAX_TOASTS = 4;
 
@@ -55,6 +56,8 @@ const startTimer = (id) => {
     const item = state.toasts.find((candidate) => candidate.id === id);
     if (!item?.timeout) return;
     window.clearTimeout(timers.get(id));
+    item.held = false;
+    item.run = (item.run ?? 0) + 1;
     timers.set(id, window.setTimeout(() => dismissToast(id), item.timeout));
 };
 
@@ -65,7 +68,7 @@ const push = (type, message, timeout) => {
     const id = nextToastId++;
     // A burst of toasts never stacks past the screen: the oldest makes room.
     while (state.toasts.length >= MAX_TOASTS) dismissToast(state.toasts[0].id);
-    state.toasts.push({ id, type, message, timeout });
+    state.toasts.push({ id, type, message, timeout, held: false, run: 0 });
     startTimer(id);
 };
 
@@ -78,6 +81,8 @@ export const dismissToast = (id) => {
 export const holdToast = (id) => {
     window.clearTimeout(timers.get(id));
     timers.delete(id);
+    const item = state.toasts.find((candidate) => candidate.id === id);
+    if (item) item.held = true;
 };
 
 export const releaseToast = (id) => startTimer(id);

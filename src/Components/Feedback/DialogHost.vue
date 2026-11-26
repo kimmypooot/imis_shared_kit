@@ -76,10 +76,10 @@ onBeforeUnmount(() => {
 
 // Each kind: a tinted icon badge and a short heading, so a toast reads at a glance.
 const toastStyles = {
-    success: { icon: 'checkCircle', title: 'Done', chip: 'bg-success-bg text-success-fg' },
-    info: { icon: 'info', title: 'Notice', chip: 'bg-info-bg text-info-fg' },
-    warning: { icon: 'exclamation', title: 'Heads up', chip: 'bg-warning-bg text-warning-fg' },
-    error: { icon: 'xCircle', title: 'Something went wrong', chip: 'bg-danger-bg text-danger-fg' },
+    success: { icon: 'checkCircle', title: 'Done', chip: 'bg-success-bg text-success-fg', bar: 'bg-success' },
+    info: { icon: 'info', title: 'Notice', chip: 'bg-info-bg text-info-fg', bar: 'bg-info' },
+    warning: { icon: 'exclamation', title: 'Heads up', chip: 'bg-warning-bg text-warning-fg', bar: 'bg-warning' },
+    error: { icon: 'xCircle', title: 'Something went wrong', chip: 'bg-danger-bg text-danger-fg', bar: 'bg-danger' },
 };
 </script>
 
@@ -144,7 +144,7 @@ const toastStyles = {
                 <div
                     v-for="item in state.toasts"
                     :key="item.id"
-                    class="pointer-events-auto flex items-start gap-3 rounded-xl border border-border bg-surface p-3.5 pr-3 text-sm shadow-menu"
+                    class="pointer-events-auto relative flex items-start gap-3 overflow-hidden rounded-xl border border-border bg-surface p-3.5 pr-3 text-sm shadow-menu"
                     @mouseenter="holdToast(item.id)"
                     @mouseleave="releaseToast(item.id)"
                     @focusin="holdToast(item.id)"
@@ -165,6 +165,15 @@ const toastStyles = {
                     >
                         <Icon name="close" size="sm" />
                     </button>
+                    <!-- Time left before it closes: empties over the timeout, pauses while held. Errors stay, so have none. -->
+                    <span
+                        v-if="item.timeout"
+                        :key="item.run"
+                        class="absolute inset-x-0 bottom-0 h-1 origin-left animate-countdown motion-reduce:hidden"
+                        :class="toastStyles[item.type].bar"
+                        :style="{ animationDuration: `${item.timeout}ms`, animationPlayState: item.held ? 'paused' : 'running' }"
+                        aria-hidden="true"
+                    />
                 </div>
             </TransitionGroup>
         </div>
