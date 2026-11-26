@@ -13,6 +13,9 @@ import Icon from '../UI/Icon.vue';
  * `@update:model-value`. `accept` is the usual input value (".xlsx",
  * "image/png,image/jpeg"); `maxSizeMb` is optional. Put an `InputLabel` or
  * `FormGroup` with the same `id` around it for the visible label.
+ *
+ * Slot `actions` ({ file }) adds buttons before Replace once a file is
+ * chosen, e.g. a Preview that shows what the file holds before upload.
  */
 const props = defineProps({
     id: { type: String, required: true },
@@ -246,6 +249,7 @@ const zoneClass = computed(() => {
             </div>
 
             <div class="flex shrink-0 items-center gap-1">
+                <slot name="actions" :file="file" />
                 <label
                     v-if="!disabled"
                     :for="id"
