@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, useId, watch } from 'vue';
+import { computed, ref, useId, useSlots, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import Icon from './Icon.vue';
 import Button from './Button.vue';
@@ -36,7 +36,9 @@ import { toast } from '../../Composables/useDialog';
  * `sm` breakpoint rows stack as labelled cards (`:stack="false"` keeps the
  * horizontally scrolling table). `selectable` adds a checkbox column:
  * `v-model:selected` holds the chosen `rowKey` values, and the `bulk` slot
- * ({ selected, clear }) shows while any row is chosen.
+ * ({ selected, clear }) shows while any row is chosen. A short list can
+ * drop the "Show N entries" picker with `:page-size-select="false"`; with
+ * no search, picker, export or `toolbar` slot the toolbar is left out.
  * Cells: slot `cell-<key>` with { row, value, index }; default text otherwise.
  */
 const props = defineProps({
@@ -54,6 +56,7 @@ const props = defineProps({
     searchable: { type: Boolean, default: true },
     exportable: { type: Boolean, default: true },
     pageSizes: { type: Array, default: () => [10, 25, 50, 100] },
+    pageSizeSelect: { type: Boolean, default: true },
     defaultPageSize: { type: Number, default: 25 },
     defaultSort: { type: Object, default: null /** { key, direction } */ },
     emptyText: { type: String, default: 'No data available in table' },
@@ -72,6 +75,8 @@ const emit = defineEmits(['update:selected']);
 
 const id = useId();
 const serverMode = computed(() => props.paginator !== null);
+const slots = useSlots();
+const hasToolbar = computed(() => props.searchable || props.pageSizeSelect || props.exportable || !!slots.toolbar);
 
 const search = ref(props.query.search ?? '');
 const perPage = ref(Number(props.query.per_page) || props.paginator?.per_page || props.defaultPageSize);
@@ -271,7 +276,7 @@ const EXPORT_ITEM = 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm 
 <template>
     <div class="space-y-3">
         <!-- Toolbar: search first, then page size; export tucked into one menu -->
-        <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div v-if="hasToolbar" class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <div v-if="searchable" class="relative w-full sm:w-80">
                 <label :for="`${id}-search`" class="sr-only">Search {{ caption }}</label>
                 <Icon name="search" size="sm" class="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-text-muted" />
@@ -299,7 +304,7 @@ const EXPORT_ITEM = 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm 
             <div class="flex flex-wrap items-center gap-3">
                 <slot name="toolbar" />
 
-                <label :for="`${id}-length`" class="flex items-center gap-2 text-sm text-text-muted">
+                <label v-if="pageSizeSelect" :for="`${id}-length`" class="flex items-center gap-2 text-sm text-text-muted">
                     Show
                     <select :id="`${id}-length`" v-model.number="perPage" class="form-control px-2 py-1">
                         <option v-for="size in pageSizes" :key="size" :value="size">{{ size }}</option>

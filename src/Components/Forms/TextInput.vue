@@ -64,6 +64,28 @@ const props = defineProps({
         type: Array,
         default: () => [],
     },
+    // Native constraints, passed to the <input>: decimals need `step` (e.g. "0.01"),
+    // or the browser rejects them as invalid.
+    min: {
+        type: [String, Number],
+        default: null,
+    },
+    max: {
+        type: [String, Number],
+        default: null,
+    },
+    step: {
+        type: [String, Number],
+        default: null,
+    },
+    maxlength: {
+        type: [String, Number],
+        default: null,
+    },
+    placeholder: {
+        type: String,
+        default: null,
+    },
 });
 
 defineEmits(['update:modelValue']);
@@ -93,6 +115,11 @@ const describedBy = computed(() => (props.error ? undefined : props.helperText ?
                 :aria-describedby="describedBy"
                 :disabled="disabled"
                 :list="suggestions.length ? `${id}-suggestions` : undefined"
+                :min="min ?? undefined"
+                :max="max ?? undefined"
+                :step="step ?? undefined"
+                :maxlength="maxlength ?? undefined"
+                :placeholder="placeholder ?? undefined"
                 class="block w-full form-control px-3 py-2"
                 :class="{ 'pl-9': icon }"
                 @input="$emit('update:modelValue', $event.target.value)"
