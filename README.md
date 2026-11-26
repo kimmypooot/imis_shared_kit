@@ -14,7 +14,7 @@ look here, once — never in an app.
 | `src/Components/Forms` | TextInput, PasswordInput, PasswordRequirements, Select, Textarea, Checkbox, CheckboxGroup, Radio, Switch, FileInput, PhotoPicker, PhotoCropper, FormGroup, InputLabel, HelperText, InputError |
 | `src/Components/Feedback` | Modal, ConfirmDialog, DialogHost, Alert |
 | `src/Components/Navigation` | Breadcrumbs, SidebarNav |
-| `src/Composables`, `src/Utils` | `useDialog` (confirm/alert/toast), `useCountUp`, `focusTrap`, `text` |
+| `src/Composables`, `src/Utils` | `useDialog` (confirm/alert/toast; `focusCancel` for a safe default), `useUnsavedChanges` (asks before leaving a page with unsaved changes), `useCountUp`, `focusTrap`, `text` |
 
 ## Using it in an app
 

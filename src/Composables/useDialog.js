@@ -15,6 +15,17 @@ const state = reactive({
 
 let nextToastId = 1;
 
+// How many DialogHosts are mounted. An app that never mounts one would
+// leave `confirm()` waiting forever, so callers can check and fall back.
+let mountedHosts = 0;
+
+export const registerDialogHost = () => {
+    mountedHosts++;
+    return () => mountedHosts--;
+};
+
+export const hasDialogHost = () => mountedHosts > 0;
+
 const open = (options, withCancel) =>
     new Promise((resolve) => {
         state.dialog = {
@@ -25,6 +36,8 @@ const open = (options, withCancel) =>
             cancelText: options.cancelText ?? 'Cancel',
             tone: options.tone ?? 'primary',
             showCancel: withCancel,
+            // The safe choice ("Stay") takes focus and a calm look, so a reflexive Enter doesn't discard work.
+            focusCancel: withCancel && Boolean(options.focusCancel),
             resolve,
         };
     });

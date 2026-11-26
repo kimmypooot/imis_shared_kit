@@ -3,7 +3,7 @@ import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import Icon from '../UI/Icon.vue';
 import { trapTabKey } from '../../Utils/focusTrap';
-import { toast, useDialog } from '../../Composables/useDialog';
+import { registerDialogHost, toast, useDialog } from '../../Composables/useDialog';
 
 /**
  * Renders useDialog()'s alert/confirm dialog and toast stack (the legacy
@@ -14,6 +14,7 @@ import { toast, useDialog } from '../../Composables/useDialog';
 const { state, settle, dismissToast, holdToast, releaseToast } = useDialog();
 
 const confirmRef = ref(null);
+const cancelRef = ref(null);
 const alertRef = ref(null);
 let returnFocus = null;
 
@@ -33,7 +34,7 @@ watch(
         if (dialog) {
             returnFocus = document.activeElement;
             await nextTick();
-            confirmRef.value?.focus();
+            (dialog.focusCancel ? cancelRef.value : confirmRef.value)?.focus();
         } else {
             returnFocus?.focus?.();
         }
@@ -53,8 +54,10 @@ const onKeydown = (event) => {
 // button) keeps the previous flash in the page props, so each message carries an
 // id and is shown once.
 let removeListener;
+let unregisterHost;
 let lastFlashId = null;
 onMounted(() => {
+    unregisterHost = registerDialogHost();
     document.addEventListener('keydown', onKeydown, true);
     removeListener = router.on('success', (event) => {
         // Sign-in pages show their own status message inline.
@@ -70,6 +73,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+    unregisterHost?.();
     document.removeEventListener('keydown', onKeydown, true);
     removeListener?.();
 });
@@ -120,11 +124,13 @@ const toastStyles = {
                         </button>
                         <button
                             v-if="state.dialog.showCancel"
+                            ref="cancelRef"
                             type="button"
-                            class="inline-flex items-center gap-1.5 rounded-md bg-danger px-4 py-2 text-sm font-medium text-white hover:bg-danger-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
+                            class="inline-flex items-center gap-1.5 rounded-md px-4 py-2 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
+                            :class="state.dialog.focusCancel ? 'border border-border-strong bg-surface text-text hover:bg-surface-muted' : 'bg-danger text-white hover:bg-danger-hover'"
                             @click="settle(false)"
                         >
-                            <Icon name="close" size="sm" />
+                            <Icon :name="state.dialog.focusCancel ? 'arrowLeft' : 'close'" size="sm" />
                             {{ state.dialog.cancelText }}
                         </button>
                     </div>
