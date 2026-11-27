@@ -68,7 +68,7 @@ const onKeydown = (event, index) => {
             role="tabpanel"
             :aria-labelledby="`${id}-tab-${tab.key}`"
             tabindex="0"
-            class="pt-4 focus:outline-none"
+            class="animate-fade-in pt-4 focus:outline-none motion-reduce:animate-none"
         >
             <slot :name="tab.key" />
         </div>

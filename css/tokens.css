@@ -26,6 +26,21 @@
     --animate-dash: spinner-dash 1.4s ease-in-out infinite;
     /* Duration comes from the element (a toast's timeout). */
     --animate-countdown: countdown 1s linear forwards;
+    /* A page arriving after navigation: a quick fade with a short lift. */
+    --animate-page-in: page-in 0.32s cubic-bezier(0.2, 0, 0, 1) both;
+
+    /* Ends on `transform: none` so the page never keeps a transform (which
+       would trap position: fixed children) once it has arrived. */
+    @keyframes page-in {
+        from {
+            opacity: 0;
+            transform: translateY(6px);
+        }
+        to {
+            opacity: 1;
+            transform: none;
+        }
+    }
 
     /* A status dot's halo swelling outward and fading: "live". */
     @keyframes ping-soft {
@@ -323,6 +338,35 @@
         grid-template-columns: minmax(0, 1fr);
     }
 
+    /* Hover and focus changes on anything clickable ease in rather than snap,
+       so hand-written links, buttons and list rows feel like the kit's own.
+       Colours, shadows and opacity only (never layout); any `transition-*`
+       utility on the element wins. */
+    :where(a, button, summary, label, select, [role='tab'], [role='menuitem'], [role='option'], [role='button']) {
+        transition-property: color, background-color, border-color, outline-color, text-decoration-color, box-shadow, opacity;
+        transition-duration: 150ms;
+        transition-timing-function: var(--ease-standard);
+    }
+
+    /* Rows of hand-written tables tint smoothly on hover, like DataTable's. */
+    :where(table) > :where(tbody) > :where(tr) {
+        transition: background-color 150ms var(--ease-standard);
+    }
+
+    /* `hover:underline` links: the underline fades in instead of blinking on,
+       sitting a little below the text. A class selector (not :where) so it
+       outranks preflight's `a { text-decoration: inherit }`; utilities still
+       win because they sit in a later layer. */
+    .hover\:underline {
+        text-decoration-line: underline;
+        text-decoration-color: transparent;
+        text-underline-offset: 0.2em;
+    }
+
+    .hover\:underline:hover {
+        text-decoration-color: currentColor;
+    }
+
     :where(a, button, summary, [tabindex]:not([tabindex='-1'])):focus-visible {
         outline: 2px solid var(--color-focus-ring);
         outline-offset: 2px;
@@ -508,16 +552,23 @@
     font-size: var(--text-sm);
     line-height: var(--text-sm--line-height);
     color: var(--color-text);
-    transition: border-color 150ms var(--ease-standard);
+    outline: 2px solid transparent;
+    outline-offset: 0;
+    transition:
+        border-color 150ms var(--ease-standard),
+        outline-color 150ms var(--ease-standard),
+        box-shadow 200ms var(--ease-standard);
 
     &:hover:not(:disabled) {
         border-color: color-mix(in srgb, var(--color-primary) 60%, transparent);
     }
 
+    /* The focus ring eases in with a soft halo around it. */
     &:focus {
         border-color: var(--color-primary);
         outline: 2px solid var(--color-focus-ring);
         outline-offset: 0;
+        box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-focus-ring) 16%, transparent);
     }
 
     &:disabled {
@@ -541,16 +592,23 @@
     line-height: var(--text-sm--line-height);
     color: var(--color-text);
     box-shadow: var(--shadow-xs);
-    transition: border-color 150ms var(--ease-standard);
+    outline: 2px solid transparent;
+    outline-offset: 0;
+    transition:
+        border-color 150ms var(--ease-standard),
+        outline-color 150ms var(--ease-standard),
+        box-shadow 200ms var(--ease-standard);
 
     &:hover:not(:disabled) {
         border-color: color-mix(in srgb, var(--color-primary) 60%, transparent);
     }
 
+    /* The focus ring eases in with a soft halo around it. */
     &:focus {
         border-color: var(--color-primary);
         outline: 2px solid var(--color-focus-ring);
         outline-offset: 0;
+        box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-focus-ring) 16%, transparent);
     }
 
     /* A field the server rejected (`aria-invalid="true"`) keeps a red edge, even on hover. */

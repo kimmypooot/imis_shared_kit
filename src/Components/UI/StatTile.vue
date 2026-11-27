@@ -33,7 +33,7 @@ const accents = {
 </script>
 
 <template>
-    <section class="group/tile h-full rounded-lg border border-border bg-surface p-4">
+    <section class="group/tile h-full rounded-lg border border-border bg-surface p-4 transition-colors duration-200 ease-standard hover:border-border-strong/70">
         <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
                 <h3 class="text-xs font-semibold tracking-wide text-text-muted uppercase">{{ label }}</h3>

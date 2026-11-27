@@ -101,8 +101,13 @@ const startRipple = (event) => {
 
 const iconSize = computed(() => (props.size === 'lg' ? 'md' : 'sm'));
 
+/** A trailing forward arrow ("Continue →") slides a step ahead on hover, pointing the way. */
+const nudgeClass = computed(() =>
+    /(arrow|chevron)-right/.test(props.iconRight ?? '') ? 'transition-transform duration-200 ease-standard group-hover/btn:translate-x-0.5 motion-reduce:transition-none' : null,
+);
+
 const classes = computed(() => [
-    'inline-flex items-center justify-center rounded-md font-medium transition duration-150 ease-standard active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none disabled:active:scale-100',
+    'group/btn inline-flex items-center justify-center rounded-md font-medium transition duration-150 ease-standard active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none disabled:active:scale-100',
     variantClasses[props.variant],
     sizeClasses.value,
 ]);
@@ -112,17 +117,17 @@ const classes = computed(() => [
     <a v-if="asLink && external" :href="href" target="_blank" rel="noopener noreferrer" :class="classes" @pointerdown="startRipple">
         <Icon v-if="icon" :name="icon" :size="iconSize" />
         <slot />
-        <Icon v-if="iconRight" :name="iconRight" :size="iconSize" />
+        <Icon v-if="iconRight" :name="iconRight" :size="iconSize" :class="nudgeClass" />
     </a>
     <Link v-else-if="asLink" :href="href" :class="classes" @pointerdown="startRipple">
         <Icon v-if="icon" :name="icon" :size="iconSize" />
         <slot />
-        <Icon v-if="iconRight" :name="iconRight" :size="iconSize" />
+        <Icon v-if="iconRight" :name="iconRight" :size="iconSize" :class="nudgeClass" />
     </Link>
     <button v-else :type="type" :disabled="isDisabled" :aria-busy="loading" :class="classes" @pointerdown="startRipple">
         <Spinner v-if="loading" size="sm" label="" />
         <Icon v-else-if="icon" :name="icon" :size="iconSize" />
         <slot />
-        <Icon v-if="iconRight" :name="iconRight" :size="iconSize" />
+        <Icon v-if="iconRight" :name="iconRight" :size="iconSize" :class="nudgeClass" />
     </button>
 </template>

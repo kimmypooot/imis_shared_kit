@@ -1,6 +1,6 @@
 <script setup>
 import { nextTick, onBeforeUnmount, onMounted, ref, useSlots } from 'vue';
-import { Link, router } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import Icon from '../Components/UI/Icon.vue';
 import SidebarNav from '../Components/Navigation/SidebarNav.vue';
 
@@ -46,6 +46,7 @@ const DESKTOP_QUERY = '(min-width: 1024px)';
 
 const sidebarOpen = ref(false);
 const slots = useSlots();
+const page = usePage();
 const paletteOpen = ref(false);
 const isDesktop = ref(false);
 const menuButtonRef = ref(null);
@@ -204,12 +205,19 @@ defineExpose({ closeOverlay });
         <slot name="command-palette" :open="paletteOpen" :close="() => (paletteOpen = false)" />
 
         <!-- Overlay backdrop (below desktop width only) -->
-        <div
-            v-if="sidebarOpen && !isDesktop"
-            class="fixed inset-0 top-16 z-30 bg-black/50 print:hidden"
-            aria-hidden="true"
-            @click="setSidebar(false)"
-        />
+        <Transition
+            enter-active-class="transition-opacity duration-200 ease-standard motion-reduce:transition-none"
+            enter-from-class="opacity-0"
+            leave-active-class="transition-opacity duration-150 ease-standard motion-reduce:transition-none"
+            leave-to-class="opacity-0"
+        >
+            <div
+                v-if="sidebarOpen && !isDesktop"
+                class="fixed inset-0 top-16 z-30 bg-black/50 print:hidden"
+                aria-hidden="true"
+                @click="setSidebar(false)"
+            />
+        </Transition>
 
         <aside
             id="app-sidebar"
@@ -241,7 +249,11 @@ defineExpose({ closeOverlay });
             <slot name="notice" />
 
             <main id="main-content" tabindex="-1" class="flex-1 px-4 py-6 focus:outline-none sm:px-6 lg:px-8">
-                <slot />
+                <!-- Each new page eases in; keyed by component, so filtering or
+                     paging within a page (same component) doesn't replay it. -->
+                <div :key="page.component" class="animate-page-in motion-reduce:animate-none print:animate-none">
+                    <slot />
+                </div>
             </main>
 
             <slot name="footer" />
