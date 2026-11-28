@@ -7,7 +7,8 @@ import Icon from './Icon.vue';
  * icon in a badge at its corner, so an empty screen reads as "a page
  * waiting to be filled" rather than a bare line of text. `compact` keeps
  * the small icon-in-a-circle for tight spots (menus, side panels, small
- * cards). The default slot sits under the description for extras such as
+ * cards). `inline` is the one-line form for a short list inside a section:
+ * a small blank card beside the text, left-aligned. The default slot sits under the description for extras such as
  * chips or a short list; the `action` slot holds a button.
  */
 defineProps({
@@ -27,11 +28,35 @@ defineProps({
         type: Boolean,
         default: false,
     },
+    inline: {
+        type: Boolean,
+        default: false,
+    },
 });
 </script>
 
 <template>
-    <div v-if="compact" class="flex flex-col items-center gap-2 px-4 py-8 text-center">
+    <div v-if="inline" class="flex items-center gap-3 py-2 text-left">
+        <span class="relative h-8 w-11 shrink-0 motion-safe:animate-rise" aria-hidden="true">
+            <span class="absolute inset-0 translate-x-1 translate-y-0.5 rotate-6 rounded-md border border-border bg-surface-muted" />
+            <span class="absolute inset-0 flex -rotate-3 flex-col overflow-hidden rounded-md border border-border bg-surface shadow-xs">
+                <span class="block h-1.5 bg-primary/15" />
+                <span class="mx-1.5 mt-1.5 block border-t border-dashed border-border-strong" />
+                <span class="mx-1.5 mt-1.5 block border-t border-dashed border-border-strong" />
+            </span>
+            <span v-if="icon" class="absolute -right-1.5 -bottom-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-info-bg text-link ring-2 ring-surface motion-safe:animate-pop">
+                <Icon :name="icon" size="xs" />
+            </span>
+        </span>
+        <div class="min-w-0 text-sm">
+            <p class="text-text-muted">{{ title }}</p>
+            <p v-if="description" class="text-xs text-text-muted">{{ description }}</p>
+            <slot />
+            <div v-if="$slots.action" class="mt-1"><slot name="action" /></div>
+        </div>
+    </div>
+
+    <div v-else-if="compact" class="flex flex-col items-center gap-2 px-4 py-8 text-center">
         <span v-if="icon" class="mb-1 flex h-12 w-12 animate-pop items-center justify-center rounded-full bg-info-bg text-link ring-8 ring-info-bg/50 motion-reduce:animate-none" aria-hidden="true">
             <Icon :name="icon" size="md" />
         </span>
