@@ -12,6 +12,10 @@ import { trapTabKey } from '../../Utils/focusTrap';
  *
  * Slots: default (body), `summary` (a strip under the header, e.g. the
  * record being edited), `footer` (actions).
+ *
+ * `dismissible: false` makes a dialog that must be answered (a required
+ * password change): no close button, Escape and clicks outside do nothing,
+ * and the page behind is blurred more.
  */
 const props = defineProps({
     open: {
@@ -36,6 +40,10 @@ const props = defineProps({
         type: String,
         default: null,
     },
+    dismissible: {
+        type: Boolean,
+        default: true,
+    },
 });
 
 const emit = defineEmits(['close']);
@@ -53,7 +61,11 @@ const headerClasses = {
     danger: 'bg-danger text-white',
 };
 
-const close = () => emit('close');
+const close = () => {
+    if (props.dismissible) {
+        emit('close');
+    }
+};
 
 const onKeydown = (event) => {
     if (event.key === 'Escape') {
@@ -91,7 +103,7 @@ onBeforeUnmount(() => {
     <Teleport to="body">
         <Transition enter-active-class="transition-opacity duration-150" enter-from-class="opacity-0" leave-active-class="transition-opacity duration-100" leave-to-class="opacity-0">
         <div v-if="open" class="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <div class="fixed inset-0 bg-black/50 backdrop-blur-[2px]" aria-hidden="true" @click="close" />
+            <div class="fixed inset-0 bg-black/50" :class="dismissible ? 'backdrop-blur-[2px]' : 'backdrop-blur-md'" aria-hidden="true" @click="close" />
 
             <div
                 ref="dialogRef"
@@ -108,6 +120,7 @@ onBeforeUnmount(() => {
                         {{ title }}
                     </h2>
                     <button
+                        v-if="dismissible"
                         type="button"
                         class="shrink-0 rounded-md p-1 text-white/85 hover:bg-white/15 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring-on-dark"
                         aria-label="Close dialog"
