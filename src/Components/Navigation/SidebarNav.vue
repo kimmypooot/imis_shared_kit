@@ -11,9 +11,11 @@ import Collapse from '../UI/Collapse.vue';
  * `badge`), `roots` (area roots matched exactly), `storageKey` (where open
  * groups are remembered) and `local` (shows `localOnly` groups).
  *
- * `items`: a mix of leaf entries ({ label, href, icon, permission? }) and
- * group entries ({ group: label, icon?, items: [leaf, ...] }) — see
- * Utils/navigation.js. `permission` may be a single string (must have it)
+ * `items`: a mix of leaf entries ({ label, href, icon, permission? }), group
+ * entries ({ group: label, icon?, items: [leaf, ...] }) and plain captions
+ * ({ heading: label }, a label with nothing to show/hide, dropped between
+ * top-level entries regardless of `variant`) — see Utils/navigation.js.
+ * `permission` may be a single string (must have it)
  * or an array (must have at least one). Leaf entries whose `permission`
  * the user lacks are hidden; a group with no visible children is hidden
  * entirely. This is UX only — every route is independently authorized
@@ -81,6 +83,12 @@ const groupChildren = (group) =>
 
 const entries = computed(() =>
     props.items.reduce((acc, item) => {
+        if (item.heading) {
+            acc.push({ type: 'heading', label: item.heading });
+
+            return acc;
+        }
+
         if (item.group) {
             const visible = item.localOnly && !props.local ? [] : groupChildren(item);
 
@@ -163,9 +171,13 @@ const linkClass = (href) => {
 
 <template>
     <nav class="flex flex-col gap-1 px-3" aria-label="Primary">
-        <template v-for="entry in entries" :key="entry.type === 'group' ? entry.label : entry.href">
+        <template v-for="entry in entries" :key="entry.type === 'link' ? entry.href : entry.label">
+            <p v-if="entry.type === 'heading'" class="mt-4 px-3 pb-1 text-xs font-semibold tracking-wide text-white/70 uppercase first:mt-0">
+                {{ entry.label }}
+            </p>
+
             <Link
-                v-if="entry.type === 'link'"
+                v-else-if="entry.type === 'link'"
                 :href="entry.href"
                 class="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150 ease-standard motion-reduce:transition-none"
                 :class="linkClass(entry.href)"
