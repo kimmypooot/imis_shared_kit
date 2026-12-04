@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import Icon from '../UI/Icon.vue';
+import DatePicker from './DatePicker.vue';
 import HelperText from './HelperText.vue';
 import InputError from './InputError.vue';
 import { useDescribedBy } from '../../Utils/fieldDescriptions';
@@ -8,7 +9,10 @@ import { useDescribedBy } from '../../Utils/fieldDescriptions';
 /**
  * Label + input + helper text + error in one. Pass `error` (e.g.
  * `form.errors.name`) to mark the field invalid and show the message under
- * it; `helperText` is shown while there is no error.
+ * it; `helperText` is shown while there is no error. `type="date"` and
+ * `type="month"`, `"time"` and `"datetime-local"` show the DatePicker instead of
+ * the browser's own, with the same `yyyy-MM-dd` / `yyyy-MM` / `HH:mm` /
+ * `yyyy-MM-ddTHH:mm` value. `startDate` is where its calendar opens while empty.
  */
 const props = defineProps({
     modelValue: {
@@ -87,10 +91,15 @@ const props = defineProps({
         type: String,
         default: null,
     },
+    startDate: {
+        type: String,
+        default: null,
+    },
 });
 
 defineEmits(['update:modelValue']);
 
+const usesPicker = computed(() => ['date', 'month', 'time', 'datetime-local'].includes(props.type));
 const isInvalid = computed(() => props.invalid || !!props.error);
 const describedBy = useDescribedBy(() => props.id);
 </script>
@@ -105,7 +114,24 @@ const describedBy = useDescribedBy(() => props.id);
                 size="sm"
                 class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
             />
+            <DatePicker
+                v-if="usesPicker"
+                :id="id"
+                :model-value="String(modelValue ?? '')"
+                :type="type"
+                :min="min === null ? null : String(min)"
+                :max="max === null ? null : String(max)"
+                :required="required"
+                :disabled="disabled"
+                :invalid="isInvalid"
+                :placeholder="placeholder"
+                :start-date="startDate"
+                :aria-label="label"
+                :aria-describedby="describedBy"
+                @update:model-value="$emit('update:modelValue', $event)"
+            />
             <input
+                v-else
                 :id="id"
                 :type="type"
                 :value="modelValue"

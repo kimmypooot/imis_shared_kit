@@ -824,3 +824,85 @@ html #nprogress .spinner {
         font-size: 16px;
     }
 }
+
+/*
+ * DatePicker (Components/Forms/DatePicker.vue): the calendar library's own
+ * variables, pointed at the design tokens, so it follows the dark theme with
+ * everything else. The menu is teleported to <body>, hence the second selector.
+ */
+.dp--theme-light.dp--theme-light,
+.dp--theme-dark.dp--theme-dark {
+    --dp-font-family: var(--font-sans);
+    --dp-font-size: var(--text-sm);
+    --dp-border-radius: var(--radius-md);
+    --dp-cell-border-radius: var(--radius-md);
+    --dp-background-color: var(--color-surface);
+    --dp-text-color: var(--color-text);
+    --dp-hover-color: var(--color-surface-muted);
+    --dp-hover-text-color: var(--color-text);
+    --dp-hover-icon-color: var(--color-text);
+    --dp-primary-color: var(--color-primary);
+    --dp-primary-disabled-color: color-mix(in srgb, var(--color-primary) 40%, transparent);
+    --dp-primary-text-color: #fff;
+    --dp-secondary-color: var(--color-text-muted);
+    --dp-border-color: var(--color-border-strong);
+    --dp-menu-border-color: var(--color-border);
+    --dp-border-color-hover: color-mix(in srgb, var(--color-primary) 60%, transparent);
+    --dp-border-color-focus: var(--color-primary);
+    --dp-disabled-color: var(--color-surface-muted);
+    --dp-disabled-color-text: var(--color-text-muted);
+    --dp-scroll-bar-background: var(--color-surface-muted);
+    --dp-scroll-bar-color: var(--color-border-strong);
+    --dp-success-color: var(--color-primary);
+    --dp-success-color-disabled: color-mix(in srgb, var(--color-primary) 40%, transparent);
+    --dp-icon-color: var(--color-text-muted);
+    --dp-danger-color: var(--color-danger);
+    --dp-marker-color: var(--color-danger);
+    --dp-tooltip-color: var(--color-surface-muted);
+    --dp-highlight-color: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    --dp-range-between-dates-background-color: var(--color-surface-muted);
+    --dp-range-between-dates-text-color: var(--color-text);
+    --dp-range-between-border-color: var(--color-border);
+    --dp-input-padding: 0.5rem 2.25rem 0.5rem 2.25rem;
+    /* Compact: the month and year grids and the day cells are smaller than the library's. */
+    --dp-cell-size: 2rem;
+    --dp-cell-padding: 3px;
+    --dp-common-padding: 6px;
+    --dp-month-year-row-height: 30px;
+    --dp-month-year-row-button-size: 24px;
+    --dp-calendar-header-cell-padding: 4px;
+    --dp-row-margin: 2px 0;
+    --dp-menu-min-width: 15rem;
+}
+
+.csc-dp .dp--input {
+    box-shadow: var(--shadow-xs);
+    line-height: var(--text-sm--line-height);
+}
+
+.csc-dp .dp--input:focus,
+.csc-dp .dp--input-focus {
+    outline: 2px solid var(--color-focus-ring);
+}
+
+/* The input keeps the field's size; the calendar that opens under it is a step smaller. */
+.dp--menu {
+    font-size: 0.8125rem;
+    box-shadow: var(--shadow-menu);
+}
+
+/*
+ * The month picker has no day grid to match, but the library still stretches
+ * its months to a day calendar's height (set inline): let it fit its content.
+ */
+.dp--overlay-relative {
+    height: auto !important;
+}
+
+.dp--overlay-relative .dp--overlay-container {
+    height: auto !important;
+}
+
+.dp--overlay-relative .dp--overlay-row.dp--flex-row {
+    flex: none;
+}
