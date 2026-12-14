@@ -42,6 +42,11 @@ export const extraPaths = {
     exclamationMark: 'M12 6.75v7.5m0 3.75h.008v.008H12v-.008Z',
     infoMark: 'M12 10.5v6.75M12 6.75h.008v.008H12V6.75Z',
     questionMark: 'M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M12 18h.008v.008H12V18Z',
+    // New icons for Applications page
+    list: 'M3 6.75h18M3 12h18M3 17.25h18',
+    rotateCcw: 'M15.75 17.25a3 3 0 0 1-1.41-5.523m0 0-2.25-2.25m2.25 2.25h-7.5M9.75 6.75a3 3 0 0 0-3 3m0 0 2.25 2.25M12 3v2.25',
+    externalLink: 'M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25',
+    userCheck: 'M11.25 9l2.25 2.25 4.5-5.25M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
 };
 
 export const aliases = {
@@ -55,5 +60,8 @@ export const aliases = {
     arrowPath: 'refresh',
     questionMarkCircle: 'help',
     arrowDownTray: 'download',
-    cog6Tooth: 'cog'
+    cog6Tooth: 'cog',
+    'rotate-ccw': 'rotateCcw',
+    'user-check': 'userCheck',
+    'external-link': 'externalLink',
 };
