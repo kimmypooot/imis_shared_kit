@@ -92,7 +92,7 @@ const toastStyles = {
         <!-- Alert / confirm -->
         <Transition enter-active-class="transition duration-150" enter-from-class="opacity-0 scale-95" leave-active-class="transition duration-100" leave-to-class="opacity-0">
             <div v-if="state.dialog" class="fixed inset-0 z-dialog flex items-center justify-center p-4">
-                <div class="fixed inset-0 bg-black/50 backdrop-blur-[2px]" aria-hidden="true" @click="settle(false)" />
+                <div class="fixed inset-0 bg-black/50 backdrop-blur-xs" aria-hidden="true" @click="settle(false)" />
                 <div
                     ref="alertRef"
                     role="alertdialog"
@@ -161,7 +161,8 @@ const toastStyles = {
                     </span>
                     <div class="min-w-0 flex-1 pt-0.5">
                         <p class="font-semibold text-text">{{ toastStyles[item.type].title }}</p>
-                        <p class="mt-0.5 text-text-muted">{{ item.message }}</p>
+                        <!-- **…** in a message marks its dynamic parts (names, numbers), shown bold; never as HTML. -->
+                        <p class="mt-0.5 text-text-muted"><template v-for="(part, index) in String(item.message).split(/\*\*(.+?)\*\*/)" :key="index"><strong v-if="index % 2" class="font-semibold text-text">{{ part }}</strong><template v-else>{{ part }}</template></template></p>
                     </div>
                     <button
                         type="button"

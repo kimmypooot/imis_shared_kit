@@ -124,7 +124,7 @@ const onKeydown = (event) => {
     <Teleport to="body">
         <Transition enter-active-class="transition duration-150" enter-from-class="opacity-0" leave-active-class="transition duration-100" leave-to-class="opacity-0">
             <div v-if="open" class="fixed inset-0 z-dialog flex items-start justify-center p-4 pt-[12vh]" @keydown="onKeydown">
-                <div class="fixed inset-0 bg-black/50 backdrop-blur-[2px]" aria-hidden="true" @click="emit('close')" />
+                <div class="fixed inset-0 bg-black/50 backdrop-blur-xs" aria-hidden="true" @click="emit('close')" />
 
                 <div
                     ref="panel"
