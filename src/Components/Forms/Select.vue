@@ -12,7 +12,7 @@ const props = defineProps({
     },
     options: {
         type: Array,
-        required: true,
+        default: () => [],
         /**
          * [{ value, label, disabled? }] or groups [{ label, options: [...], disabled? }].
          * A disabled option shows but can't be picked (say why in its label);
@@ -61,5 +61,7 @@ const describedBy = useDescribedBy(() => props.id);
             </optgroup>
             <option v-else :value="option.value" :disabled="option.disabled">{{ option.label }}</option>
         </template>
+        <!-- Or write <option> / <optgroup> children yourself; they follow any `options`. -->
+        <slot />
     </select>
 </template>
