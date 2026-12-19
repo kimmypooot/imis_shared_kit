@@ -60,4 +60,7 @@ each app wraps it with its brand, menus and nav items (see the doc comment for
 slots and props). By default the sidebar docks on desktop and remembers the
 choice; `:docked="false"` keeps it an overlay at every width (JPortal).
 `variant="portal"` shows each group's links under a plain heading; `"admin"`
-makes groups collapsible.
+makes groups collapsible. `rail` shrinks a closed, docked sidebar to an icon
+strip instead of hiding it, with a group's items in a flyout (URRS);
+`nav.accordion` keeps one admin group open at a time; `lockScroll` locks the
+page behind the mobile overlay.

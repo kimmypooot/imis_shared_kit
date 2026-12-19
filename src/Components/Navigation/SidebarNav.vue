@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import Icon from '../UI/Icon.vue';
 import Collapse from '../UI/Collapse.vue';
@@ -14,7 +14,10 @@ import Collapse from '../UI/Collapse.vue';
  * `items`: a mix of leaf entries ({ label, href, icon, permission? }), group
  * entries ({ group: label, icon?, items: [leaf, ...] }) and plain captions
  * ({ heading: label }, a label with nothing to show/hide, dropped between
- * top-level entries regardless of `variant`) — see Utils/navigation.js.
+ * top-level entries regardless of `variant`) — see Utils/navigation.js. A
+ * group's own `items` may likewise hold a caption ({ caption: label }) to
+ * break its children into named runs (Reports → Daily / For a period /
+ * Analysis); it renders as a plain sub-label, never collapsed or linked.
  * `permission` may be a single string (must have it)
  * or an array (must have at least one). Leaf entries whose `permission`
  * the user lacks are hidden; a group with no visible children is hidden
@@ -30,6 +33,12 @@ import Collapse from '../UI/Collapse.vue';
  *   — collapsible categories one level down (Human Resources → Leave),
  *   opened the same way. The portal variant keeps its groups open under
  *   plain headings and collapses only the sections.
+ *
+ * `accordion` (admin variant only): opening a top-level group closes the
+ * others, as the previous system did. `collapsed` (admin variant only)
+ * shrinks it to an icon strip — labels drop, a group's icon opens a flyout
+ * with its items beside the rail, closing on an outside click, Escape, a
+ * pick, or `collapsed` turning false.
  */
 const props = defineProps({
     items: {
@@ -51,6 +60,10 @@ const props = defineProps({
     storageKey: { type: String, default: 'nav-open' },
     /** Running locally: `localOnly` groups (Developer) are shown. */
     local: { type: Boolean, default: false },
+    /** Admin variant: one top-level group open at a time. */
+    accordion: { type: Boolean, default: false },
+    /** Admin variant: icon-only rail, groups open as a flyout instead of inline. */
+    collapsed: { type: Boolean, default: false },
 });
 
 defineEmits(['navigate']);
@@ -67,6 +80,12 @@ const isPermitted = (item) => props.isPermitted(item);
  */
 const groupChildren = (group) =>
     group.items.reduce((list, child) => {
+        if (child.caption) {
+            list.push({ type: 'caption', label: child.caption, key: `${group.group}/caption/${child.caption}` });
+
+            return list;
+        }
+
         if (!child.section) {
             if (isPermitted(child)) list.push({ type: 'link', ...child });
 
@@ -149,8 +168,18 @@ const readOpen = () => {
 const expanded = reactive(readOpen());
 const keyOf = (entry) => entry.key ?? entry.label;
 const isExpanded = (entry) => expanded[keyOf(entry)] ?? holdsActive(entry);
-const toggle = (entry) => {
-    expanded[keyOf(entry)] = !isExpanded(entry);
+// `topLevel`: this is one of the sidebar's own top-level groups, so `accordion`
+// applies to it — not a section nested a level down inside a group.
+const toggle = (entry, topLevel = false) => {
+    const opening = !isExpanded(entry);
+
+    if (topLevel && props.accordion && opening) {
+        entries.value.filter((other) => other.type === 'group' && other !== entry).forEach((other) => {
+            expanded[keyOf(other)] = false;
+        });
+    }
+
+    expanded[keyOf(entry)] = opening;
 
     try {
         window.localStorage.setItem(OPEN_KEY, JSON.stringify(Object.keys(expanded).filter((key) => expanded[key])));
@@ -159,6 +188,44 @@ const toggle = (entry) => {
     }
 };
 const sectionId = (section) => `nav-section-${section.key.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+
+// Collapsed rail: a group's icon opens one flyout beside it (fixed-positioned,
+// teleported to <body> so the sidebar's own scroll clipping can't cut it off).
+const railFlyout = ref(null);
+const isRailOpen = (entry) => railFlyout.value?.key === keyOf(entry);
+const toggleRailFlyout = (entry, event) => {
+    if (isRailOpen(entry)) {
+        railFlyout.value = null;
+
+        return;
+    }
+
+    const rect = event.currentTarget.getBoundingClientRect();
+    railFlyout.value = { key: keyOf(entry), top: rect.top, entry };
+};
+const closeRailFlyout = () => (railFlyout.value = null);
+
+watch(() => props.collapsed, (collapsed) => {
+    if (!collapsed) closeRailFlyout();
+});
+
+const onDocumentClick = (event) => {
+    if (railFlyout.value && !event.target.closest('[data-rail-group], [data-rail-flyout]')) closeRailFlyout();
+};
+const onDocumentKeydown = (event) => {
+    if (event.key === 'Escape') closeRailFlyout();
+};
+
+onMounted(() => {
+    document.addEventListener('click', onDocumentClick);
+    document.addEventListener('keydown', onDocumentKeydown);
+    window.addEventListener('scroll', closeRailFlyout, true);
+});
+onBeforeUnmount(() => {
+    document.removeEventListener('click', onDocumentClick);
+    document.removeEventListener('keydown', onDocumentKeydown);
+    window.removeEventListener('scroll', closeRailFlyout, true);
+});
 
 // A navy focus ring would vanish on the navy portal sidebar, so it gets a white one.
 const linkClass = (href) => {
@@ -171,6 +238,85 @@ const linkClass = (href) => {
 
 <template>
     <nav class="flex flex-col gap-1 px-3" aria-label="Primary">
+        <!-- Icon-only rail (admin only): captions drop, a group's icon opens a flyout with its items -->
+        <template v-if="collapsed && variant === 'admin'">
+            <template v-for="entry in entries" :key="entry.type === 'link' ? entry.href : entry.label">
+                <Link
+                    v-if="entry.type === 'link'"
+                    :href="entry.href"
+                    :title="entry.label"
+                    :aria-label="entry.label"
+                    class="relative mx-auto flex items-center justify-center rounded-md p-2.5 transition-colors duration-150 ease-standard motion-reduce:transition-none"
+                    :class="linkClass(entry.href)"
+                    :aria-current="isActive(entry.href) ? 'page' : undefined"
+                    @click="$emit('navigate')"
+                >
+                    <Icon :name="entry.icon" size="md" />
+                    <span v-if="badgeCount(entry)" class="absolute top-1 right-1 h-2 w-2 rounded-full bg-danger ring-2 ring-csc-blue" aria-hidden="true" />
+                    <span v-if="badgeCount(entry)" class="sr-only"> {{ badgeText(badgeCount(entry)) }} {{ entry.badgeLabel ?? 'new' }}</span>
+                </Link>
+
+                <div v-else-if="entry.type === 'group'" data-rail-group class="relative">
+                    <button
+                        type="button"
+                        :title="entry.label"
+                        :aria-label="entry.label"
+                        class="relative mx-auto flex items-center justify-center rounded-md p-2.5 text-white/80 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring-on-dark"
+                        :class="{ 'bg-white/15 text-white': isRailOpen(entry) || holdsActive(entry) }"
+                        :aria-expanded="isRailOpen(entry)"
+                        @click="toggleRailFlyout(entry, $event)"
+                    >
+                        <Icon :name="entry.icon || 'grid'" size="md" />
+                        <span v-if="badgeCount(entry)" class="absolute top-1 right-1 h-2 w-2 rounded-full bg-danger ring-2 ring-csc-blue" aria-hidden="true" />
+                        <span v-if="badgeCount(entry)" class="sr-only"> {{ badgeText(badgeCount(entry)) }} new inside</span>
+                    </button>
+                </div>
+            </template>
+
+            <Teleport to="body">
+                <div
+                    v-if="railFlyout"
+                    data-rail-flyout
+                    class="fixed z-50 w-56 rounded-md bg-csc-blue p-2 shadow-menu ring-1 ring-white/10"
+                    :style="{ top: `${railFlyout.top}px`, left: '5rem' }"
+                >
+                    <p class="px-2 pb-1 text-xs font-semibold tracking-wide text-white/70 uppercase">{{ railFlyout.entry.label }}</p>
+                    <template v-for="item in railFlyout.entry.items" :key="item.key ?? item.href">
+                        <Link
+                            v-if="item.type === 'link'"
+                            :href="item.href"
+                            class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors"
+                            :class="linkClass(item.href)"
+                            :aria-current="isActive(item.href) ? 'page' : undefined"
+                            @click="closeRailFlyout(); $emit('navigate')"
+                        >
+                            {{ item.label }}
+                        </Link>
+
+                        <p v-else-if="item.type === 'caption'" class="px-2 pt-2 pb-0.5 text-2xs font-semibold tracking-wide text-white/50 uppercase">{{ item.label }}</p>
+
+                        <!-- A category inside the group (e.g. Human Resources → Leave): flat in the flyout, not nested-collapsible -->
+                        <template v-else>
+                            <p class="px-2 pt-2 pb-0.5 text-2xs font-semibold tracking-wide text-white/50 uppercase">{{ item.label }}</p>
+                            <Link
+                                v-for="link in item.items"
+                                :key="link.href"
+                                :href="link.href"
+                                class="flex items-center gap-2 rounded-md py-1.5 pr-2 pl-4 text-sm transition-colors"
+                                :class="linkClass(link.href)"
+                                :aria-current="isActive(link.href) ? 'page' : undefined"
+                                @click="closeRailFlyout(); $emit('navigate')"
+                            >
+                                {{ link.label }}
+                            </Link>
+                        </template>
+                    </template>
+                </div>
+            </Teleport>
+        </template>
+
+        <!-- Docked open: full labels -->
+        <template v-else>
         <template v-for="entry in entries" :key="entry.type === 'link' ? entry.href : entry.label">
             <p v-if="entry.type === 'heading'" class="mt-4 px-3 pb-1 text-xs font-semibold tracking-wide text-white/70 uppercase first:mt-0">
                 {{ entry.label }}
@@ -195,7 +341,7 @@ const linkClass = (href) => {
                     type="button"
                     class="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring-on-dark"
                     :aria-expanded="isExpanded(entry)"
-                    @click="toggle(entry)"
+                    @click="toggle(entry, true)"
                 >
                     <Icon :name="entry.icon || 'grid'" size="sm" />
                     <span class="flex-1">{{ entry.label }}</span>
@@ -203,7 +349,7 @@ const linkClass = (href) => {
                     <Icon name="chevronDown" size="sm" class="transition-transform duration-150 ease-standard motion-reduce:transition-none" :class="{ 'rotate-180': isExpanded(entry) }" />
                 </button>
                 <Collapse :open="isExpanded(entry)" class="mt-0.5 space-y-0.5">
-                    <li v-for="item in entry.items" :key="item.type === 'section' ? item.key : item.href">
+                    <li v-for="item in entry.items" :key="item.key ?? item.href">
                         <Link
                             v-if="item.type === 'link'"
                             :href="item.href"
@@ -220,6 +366,9 @@ const linkClass = (href) => {
                             {{ item.label }}
                             <span v-if="badgeCount(item)" :class="badgeClass">{{ badgeText(badgeCount(item)) }}<span class="sr-only"> {{ item.badgeLabel ?? 'new' }}</span></span>
                         </Link>
+
+                        <!-- A caption breaking the group's children into named runs (e.g. Reports → Daily) -->
+                        <p v-else-if="item.type === 'caption'" class="px-3 pt-3 pb-1 pl-9 text-2xs font-semibold tracking-wide text-white/50 uppercase">{{ item.label }}</p>
 
                         <!-- A category inside the group (e.g. Human Resources → Leave) -->
                         <template v-else>
@@ -263,7 +412,7 @@ const linkClass = (href) => {
                 <p :id="groupId(entry)" class="px-3 pb-1 text-xs font-semibold tracking-wide text-white/70 uppercase">
                     {{ entry.label }}
                 </p>
-                <template v-for="item in entry.items" :key="item.type === 'section' ? item.key : item.href">
+                <template v-for="item in entry.items" :key="item.key ?? item.href">
                     <Link
                         v-if="item.type === 'link'"
                         :href="item.href"
@@ -277,7 +426,9 @@ const linkClass = (href) => {
                         <span v-if="badgeCount(item)" :class="badgeClass">{{ badgeText(badgeCount(item)) }}<span class="sr-only"> {{ item.badgeLabel ?? 'new' }}</span></span>
                     </Link>
 
-                    <div v-else>
+                    <p v-else-if="item.type === 'caption'" class="px-3 pt-3 pb-1 text-2xs font-semibold tracking-wide text-white/50 uppercase">{{ item.label }}</p>
+
+                    <div v-else-if="item.type === 'section'">
                         <button
                             type="button"
                             class="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm font-medium transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring-on-dark"
@@ -309,6 +460,7 @@ const linkClass = (href) => {
                     </div>
                 </template>
             </div>
+        </template>
         </template>
     </nav>
 </template>

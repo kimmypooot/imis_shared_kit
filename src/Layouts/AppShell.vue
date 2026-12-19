@@ -1,5 +1,5 @@
 <script setup>
-import { nextTick, onBeforeUnmount, onMounted, ref, useSlots } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useSlots, watch } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import Icon from '../Components/UI/Icon.vue';
 import SidebarNav from '../Components/Navigation/SidebarNav.vue';
@@ -23,8 +23,15 @@ import SidebarNav from '../Components/Navigation/SidebarNav.vue';
  *   default          the page
  *
  * `nav` passes straight to SidebarNav (isPermitted, badges, roots, storageKey,
- * local). "/" focuses the last visible element matching `searchSelector`;
- * Ctrl/Cmd+K opens #command-palette when the app has one, else focuses it too.
+ * local, accordion). "/" focuses the last visible element matching
+ * `searchSelector`; Ctrl/Cmd+K opens #command-palette when the app has one,
+ * else focuses it too.
+ *
+ * `rail`: on desktop, "closed" shrinks the docked sidebar to an icon strip
+ * instead of hiding it — a group's icon opens a flyout with its items
+ * (SidebarNav's `collapsed`). Mobile/overlay is unaffected: it still opens
+ * full-width and closes away entirely. `lockScroll` locks page scroll while
+ * the mobile overlay is open, as a dialog would.
  */
 const props = defineProps({
     navItems: { type: Array, required: true },
@@ -37,7 +44,11 @@ const props = defineProps({
     defaultOpen: { type: Boolean, default: false },
     /** false: the sidebar never docks — at every width it is an overlay that starts closed (JPortal). */
     docked: { type: Boolean, default: true },
-    /** Props for SidebarNav (isPermitted, badges, roots, storageKey, local). */
+    /** On desktop, "closed" shows an icon strip instead of hiding the sidebar. */
+    rail: { type: Boolean, default: false },
+    /** Locks page scroll behind the mobile overlay sidebar while it's open. */
+    lockScroll: { type: Boolean, default: false },
+    /** Props for SidebarNav (isPermitted, badges, roots, storageKey, local, accordion). */
     nav: { type: Object, default: () => ({}) },
     searchSelector: { type: String, default: '[data-portal-search]' },
 });
@@ -51,6 +62,20 @@ const paletteOpen = ref(false);
 const isDesktop = ref(false);
 const menuButtonRef = ref(null);
 const sidebarRef = ref(null);
+
+// Rail: on desktop the sidebar stays put and only shrinks; everywhere else
+// (mobile/overlay, or `rail` off) "closed" means fully offscreen, as before.
+const sidebarVisible = computed(() => sidebarOpen.value || (props.rail && isDesktop.value));
+const sidebarCollapsed = computed(() => props.rail && isDesktop.value && !sidebarOpen.value);
+
+watch([sidebarOpen, isDesktop], ([open, desktop]) => {
+    if (!props.lockScroll) return;
+
+    document.body.style.overflow = open && !desktop ? 'hidden' : '';
+});
+onBeforeUnmount(() => {
+    if (props.lockScroll) document.body.style.overflow = '';
+});
 
 const readPreference = () => {
     try {
@@ -222,16 +247,16 @@ defineExpose({ closeOverlay });
         <aside
             id="app-sidebar"
             ref="sidebarRef"
-            class="fixed bottom-0 left-0 top-16 z-30 flex w-64 flex-col print:hidden transition-transform duration-200 ease-standard motion-reduce:transition-none"
-            :class="[sidebarOpen ? 'translate-x-0' : '-translate-x-full', 'bg-csc-blue text-white']"
+            class="fixed bottom-0 left-0 top-16 z-30 flex flex-col print:hidden transition-[transform,width] duration-200 ease-standard motion-reduce:transition-none"
+            :class="[sidebarVisible ? 'translate-x-0' : '-translate-x-full', sidebarCollapsed ? 'w-18' : 'w-64', 'bg-csc-blue text-white']"
             :role="isDesktop ? undefined : 'dialog'"
             :aria-modal="isDesktop ? undefined : sidebarOpen"
             aria-label="Navigation menu"
-            :inert="!sidebarOpen"
+            :inert="!sidebarVisible"
         >
             <div class="scrollbar-on-dark min-h-0 flex-1 overflow-y-auto py-4">
                 <slot name="sidebar-header" />
-                <SidebarNav :items="navItems" :variant="variant" v-bind="nav" @navigate="closeOverlay" />
+                <SidebarNav :items="navItems" :variant="variant" :collapsed="sidebarCollapsed" v-bind="nav" @navigate="closeOverlay" />
             </div>
             <div v-if="$slots['sidebar-footer']" class="shrink-0 border-t border-white/10 px-3 py-3">
                 <slot name="sidebar-footer" :close="closeOverlay" />
@@ -240,7 +265,7 @@ defineExpose({ closeOverlay });
 
         <div
             class="flex min-h-screen flex-col pt-16 print:pt-0! print:pl-0! transition-[padding] duration-200 ease-standard motion-reduce:transition-none"
-            :class="{ 'lg:pl-64': sidebarOpen }"
+            :class="{ 'lg:pl-64': sidebarOpen, 'lg:pl-18': rail && !sidebarOpen }"
         >
             <div v-if="$slots['search-mobile']" class="border-b border-border bg-surface px-4 py-2 md:hidden print:hidden">
                 <slot name="search-mobile" />
