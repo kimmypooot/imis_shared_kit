@@ -135,7 +135,8 @@ const isTypingTarget = (element) =>
  */
 const onGlobalKeydown = (event) => {
     const isSlash = event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey;
-    const isCommandK = event.key.toLowerCase() === 'k' && (event.ctrlKey || event.metaKey);
+    // Chrome's autofill sends keydown events with no `key`.
+    const isCommandK = event.key?.toLowerCase() === 'k' && (event.ctrlKey || event.metaKey);
 
     if (!(isCommandK || (isSlash && !isTypingTarget(event.target)))) return;
 
