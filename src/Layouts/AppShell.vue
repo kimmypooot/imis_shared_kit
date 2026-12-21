@@ -239,7 +239,7 @@ defineExpose({ closeOverlay });
         >
             <div
                 v-if="sidebarOpen && !isDesktop"
-                class="fixed inset-0 top-16 z-30 bg-black/50 backdrop-blur-xs print:hidden"
+                class="fixed inset-0 top-16 z-30 bg-black/50 print:hidden"
                 aria-hidden="true"
                 @click="setSidebar(false)"
             />
